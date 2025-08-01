@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jogo da Cobrinha</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background-color: #222;
+      margin: 0;
+    }
+
+    #game {
+      width: 400px;
+      height: 400px;
+      background-color: #eee;
+      position: relative;
+      border: 2px solid #333;
+      overflow: hidden;
+    }
+
+    .snake-part {
+      width: 20px;
+      height: 20px;
+      background-color: green;
+      position: absolute;
+    }
+
+    #food {
+      width: 20px;
+      height: 20px;
+      background-color: red;
+      position: absolute;
+    }
+
+    #game-over {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 30px;
+      color: red;
+      display: none; /* Escondido inicialmente */
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game">
+    <div id="food"></div>
+    <div id="game-over">Game Over!</div>
+    <div id="game-over"></div>
+  </div>
+
+  <script>
+    const game = document.getElementById('game');
+    const food = document.getElementById('food');
+    const gameOverText = document.getElementById('game-over');
+
+    const step = 20;
+    const gameSize = 400;
+
+    let snakeParts = [
+      { x: 0, y: 0 },
+      { x: 20, y: 0 },
+      { x: 40, y: 0 },
+    ];
+
+    let direction = 'right';
+    let foodPosition = null;
+    let gameRunning = true; // Flag para controlar se o jogo está ativo
+
+    function placeFood() {
+      const x = Math.floor(Math.random() * (gameSize / step)) * step;
+      const y = Math.floor(Math.random() * (gameSize / step)) * step;
+      food.style.left = x + 'px';
+      food.style.top = y + 'px';
+      return { x, y };
+    }
+
+    function drawSnake() {
+      game.querySelectorAll('.snake-part').forEach(part => part.remove());
+      snakeParts.forEach(part => {
+        const div = document.createElement('div');
+        div.classList.add('snake-part');
+        div.style.left = part.x + 'px';
+        div.style.top = part.y + 'px';
+        game.appendChild(div);
+      });
+    }
+
+    // Verifica se a cabeça bateu na parede
+    function checkWallCollision(head) {
+      return (
+        head.x < 0 ||
+        head.y < 0 ||
+        head.x >= gameSize ||
+        head.y >= gameSize
+      );
+    }
+
+    // Verifica se a cabeça bateu em alguma parte do corpo (exceto a cabeça)
+    function checkSelfCollision(head, parts) {
+      // Verifica se algum pedaço tem a mesma posição da cabeça
+      return parts.slice(0, -1).some(part => part.x === head.x && part.y === head.y);
+    }
+
+    function moveSnake() {
+      if (!gameRunning) return; // Se jogo terminou, não mexe mais
+
+      const head = snakeParts[snakeParts.length - 1];
+      let newHead;
+
+      if (direction === 'right') {
+        newHead = { x: head.x + step, y: head.y };
+      } else if (direction === 'left') {
+        newHead = { x: head.x - step, y: head.y };
+      } else if (direction === 'up') {
+        newHead = { x: head.x, y: head.y - step };
+      } else if (direction === 'down') {
+        newHead = { x: head.x, y: head.y + step };
+      }
+
+      // Verifica colisões
+      if (checkWallCollision(newHead) || checkSelfCollision(newHead, snakeParts)) {
+        gameRunning = false; // Para o jogo
+        gameOverText.style.display = 'block'; // Mostra "Game Over"
+        return;
+      }
+
+      snakeParts.push(newHead);
+
+      if (newHead.x === foodPosition.x && newHead.y === foodPosition.y) {
+        foodPosition = placeFood(); // Comeu, gera nova comida
+      } else {
+        snakeParts.shift(); // Remove a cauda
+      }
+
+      drawSnake();
+    }
+
+    window.addEventListener('keydown', event => {
+      if(event.key === 'ArrowRight' && direction !== 'left') {
+        direction = 'right';
+      } else if(event.key === 'ArrowLeft' && direction !== 'right') {
+        direction = 'left';
+      } else if(event.key === 'ArrowUp' && direction !== 'down') {
+        direction = 'up';
+      } else if(event.key === 'ArrowDown' && direction !== 'up') {
+        direction = 'down';
+      }
+    });
+
+    foodPosition = placeFood();
+    drawSnake();
+    setInterval(moveSnake, 200);
+  </script>
+
+</body>
+</html>
